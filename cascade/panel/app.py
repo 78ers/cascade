@@ -1314,6 +1314,10 @@ def create_app(config_path: Path = CONFIG_PATH, secret_path: Path = SECRET_PATH)
         }
         if client.dns_from_json:
             headers["dns-from-json-enable"] = "1"  # Happ: DNS туннеля из профиля
+        if client.sub_announce:
+            import base64
+            # заголовок только латиницей: кириллица и эмодзи идут в base64 (формат Happ «base64:<текст>»)
+            headers["announce"] = "base64:" + base64.b64encode(client.sub_announce.encode("utf-8")).decode("ascii")
         return Response(data, mimetype="application/json", headers=headers)
 
     @app.post("/boss/clients/<cid>/sub-token")

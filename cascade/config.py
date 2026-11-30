@@ -42,6 +42,7 @@ class Client:
     sub_update_count: int = 0  # количество обновлений подписки (запросов /sub/<token>)
     dns_from_json: bool = False  # подписка велит Happ брать DNS из профиля (см. xray_config)
     sub_direct: bool = False  # подписка отдаёт профиль прямо к выходу (минуя мост)
+    sub_announce: str = ""  # надпись в карточке подписки Happ (заголовок announce, до 200 символов); пусто — без надписи
 
 
 @dataclass

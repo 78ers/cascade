@@ -184,6 +184,31 @@ def test_fragment_button_rejects_missing_csrf_and_anonymous(client_cfg):
     assert load_config(cfg_path).fragment_enabled is False
 
 
+def test_sub_announce_header_is_base64_and_only_for_clients_with_text(client_cfg, monkeypatch):
+    import base64
+    import cascade.panel.app as appmod
+    c, cfg_path = client_cfg
+    monkeypatch.setattr(appmod, "_relay_ip", lambda: "5.5.5.5")
+    text = "⚠️ Если не работает. 𝟭. Выключите Happ ⏻ 𝟮. Нажмите «Обновить подписку» 🔄 𝟯. Включите снова ⏻"
+    cfg = load_config(cfg_path)
+    cfg.clients[0].sub_token = "tok1"
+    cfg.clients.append(Client(id="c2", name="other", uuid="u-2", sub_token="tok2"))
+    cfg.clients[0].sub_announce = text
+    save_config(cfg, cfg_path)
+    assert load_config(cfg_path).clients[0].sub_announce == text
+    r1 = c.get("/sub/tok1")
+    h = r1.headers["announce"]
+    assert h.startswith("base64:") and base64.b64decode(h[len("base64:"):]).decode("utf-8") == text
+    assert h.isascii() and len(text) <= 200
+    r2 = c.get("/sub/tok2")
+    assert "announce" not in r2.headers
+    # профиль от надписи не меняется: страница «Устройства» не сочтёт его новым
+    cfg = load_config(cfg_path)
+    cfg.clients[0].sub_announce = ""
+    save_config(cfg, cfg_path)
+    assert appmod.profile_hash(r1.get_data(as_text=True)) == appmod.profile_hash(c.get("/sub/tok1").get_data(as_text=True))
+
+
 def test_clients_requires_auth(client_cfg):
     c, _ = client_cfg
     assert c.get("/boss/clients").status_code in (301, 302)
