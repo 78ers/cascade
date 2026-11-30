@@ -93,11 +93,10 @@ def _gen_keys(conn: ServerConnection) -> "tuple[str, str]":
     return parse_x25519(out)
 
 
-def _rebuild_xray(conn: ServerConnection, exit_server, clients: list) -> None:
-    """Пересобрать config.json выхода из включённых клиентов + рестарт Xray.
-    clients — list[Client]; в inbound идут только enabled."""
+def exit_config_json(exit_server, clients: list) -> str:
+    """Конфиг Xray выхода из включённых клиентов — тот, что заливает _rebuild_xray."""
     enabled = {c.name: c.uuid for c in clients if c.enabled}
-    config_json = build_xray_config(
+    return build_xray_config(
         clients=enabled,
         private_key=exit_server.reality_private_key,
         short_id=exit_server.reality_short_id,
@@ -108,6 +107,12 @@ def _rebuild_xray(conn: ServerConnection, exit_server, clients: list) -> None:
         sni_legacy=exit_server.vpn_sni_legacy or [],
         dest=exit_server.vpn_dest,
     )
+
+
+def _rebuild_xray(conn: ServerConnection, exit_server, clients: list) -> None:
+    """Пересобрать config.json выхода из включённых клиентов + рестарт Xray.
+    clients — list[Client]; в inbound идут только enabled."""
+    config_json = exit_config_json(exit_server, clients)
     with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
         f.write(config_json)
         local_tmp = Path(f.name)

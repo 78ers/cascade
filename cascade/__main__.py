@@ -33,6 +33,8 @@ def main() -> None:
         cfg = load_config()
         if cfg:
             run_check(cfg)
+            from cascade.selfcheck import run_selfcheck
+            run_selfcheck(cfg)
         return
 
     # режим веб-панели (waitress на 127.0.0.1)

@@ -72,6 +72,7 @@ class Config:
     mtproto_ports: list = field(default_factory=lambda: [8443])
     monitor_interval_min: int = 5
     auto_restart: bool = True
+    selfcheck_heal: bool = False  # самопроверка входа выхода лечит сама (иначе только пишет в журнал, что сделала бы)
     telegram_bot_token: str = ""
     telegram_chat_id: str = ""
     mtproto_secrets: dict = field(default_factory=dict)  # {"порт": "секрет"} на первом выходе
