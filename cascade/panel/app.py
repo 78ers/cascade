@@ -1391,6 +1391,25 @@ def create_app(config_path: Path = CONFIG_PATH, secret_path: Path = SECRET_PATH)
             })
         return render_template("hwid.html", rows=rows)
 
+    @app.post("/boss/hwid/delete")
+    @login_required
+    def hwid_delete():
+        """Убрать устройство клиента из наблюдения; запись появится снова, если устройство обновит подписку."""
+        if not _check_csrf():
+            return redirect(url_for("hwid_page"))
+        c = cfg()
+        cl = next((k for k in c.clients if k.id == request.form.get("client", "")), None)
+        hw = request.form.get("hwid", "")
+        if cl and hw:
+            before = len(cl.hwid_list)
+            cl.hwid_list = [h for h in cl.hwid_list if h.get("hwid") != hw]
+            if len(cl.hwid_list) < before:
+                save_config(c, config_path)
+                flash(f"Устройство убрано из наблюдения (клиент {cl.name})")
+                return redirect(url_for("hwid_page"))
+        flash("Устройство не найдено", "error")
+        return redirect(url_for("hwid_page"))
+
     @app.get("/qr/<token>/<eid>.png")
     def qr_png(token, eid):
         """PNG QR-код: /qr/<sub_token>/<exit_id>.png?type=sub|bootstrap"""

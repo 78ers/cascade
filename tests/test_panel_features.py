@@ -243,6 +243,29 @@ def test_settings_announce_rejects_long_text_and_missing_csrf(client_cfg):
     assert load_config(cfg_path).clients[0].sub_announce == "я" * 200
 
 
+def test_hwid_delete_removes_only_that_device_of_that_client(client_cfg):
+    c, cfg_path = client_cfg
+    cfg = load_config(cfg_path)
+    dev = lambda h: {"hwid": h, "first_seen": "2026-11-27T08:00:00+00:00", "last_seen": "2026-11-27T09:00:00+00:00", "user_agent": "iPhone"}
+    cfg.clients[0].hwid_list = [dev("hw-aaaaaaaaaaaaaaaa"), dev("hw-bbbbbbbbbbbbbbbb")]
+    cfg.clients.append(Client(id="c2", name="other", uuid="u-2", hwid_list=[dev("hw-aaaaaaaaaaaaaaaa")]))
+    save_config(cfg, cfg_path)
+    assert c.post("/boss/hwid/delete", data={"client": "c1", "hwid": "hw-aaaaaaaaaaaaaaaa"}).status_code in (301, 302)
+    assert len(load_config(cfg_path).clients[0].hwid_list) == 2
+    _login(c)
+    page = c.get("/boss/hwid").get_data(as_text=True)
+    assert "Убрать" in page and 'name="hwid" value="hw-aaaaaaaaaaaaaaaa"' in page
+    c.post("/boss/hwid/delete", data={"csrf": "wrong", "client": "c1", "hwid": "hw-aaaaaaaaaaaaaaaa"})
+    assert len(load_config(cfg_path).clients[0].hwid_list) == 2
+    c.post("/boss/hwid/delete", data={"csrf": _token(c, "/boss/hwid"), "client": "c1", "hwid": "hw-aaaaaaaaaaaaaaaa"})
+    saved = load_config(cfg_path)
+    assert [h["hwid"] for h in saved.clients[0].hwid_list] == ["hw-bbbbbbbbbbbbbbbb"]
+    assert [h["hwid"] for h in saved.clients[1].hwid_list] == ["hw-aaaaaaaaaaaaaaaa"]
+    c.post("/boss/hwid/delete", data={"csrf": _token(c, "/boss/hwid"), "client": "c1", "hwid": "нет-такого"})
+    c.post("/boss/hwid/delete", data={"csrf": _token(c, "/boss/hwid"), "client": "нет-клиента", "hwid": "hw-bbbbbbbbbbbbbbbb"})
+    assert len(load_config(cfg_path).clients[0].hwid_list) == 1
+
+
 def test_clients_requires_auth(client_cfg):
     c, _ = client_cfg
     assert c.get("/boss/clients").status_code in (301, 302)
