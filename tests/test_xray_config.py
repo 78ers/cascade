@@ -86,6 +86,27 @@ def test_build_config_sni_legacy_no_duplicates():
     assert rs["serverNames"] == ["yahoo.com"]
 
 
+def test_build_config_dest_defaults_to_sni():
+    # без vpn_dest адрес маскировки = текущее имя, как было всегда
+    cfg = build_xray_config(clients={"default": "U"}, private_key="PK", short_id="SID",
+                            sni="yahoo.com", vpn_port=8444, sni_legacy=["old.example"])
+    rs = json.loads(cfg)["inbounds"][0]["streamSettings"]["realitySettings"]
+    assert rs["dest"] == "yahoo.com:443"
+
+
+def test_build_config_dest_independent_of_names():
+    # адрес маскировки задан отдельно: смена и список имён клиентов его не меняют, оба inbound получают один адрес
+    cfg = build_xray_config(clients={"default": "U"}, private_key="PK", short_id="SID",
+                            sni="own.example", vpn_port=8444, xhttp_port=8445, xhttp_path="p",
+                            sni_legacy=["ya.ru", "vk.com"], dest="vk.com")
+    ibs = json.loads(cfg)["inbounds"]
+    assert len(ibs) == 2
+    for ib in ibs:
+        rs = ib["streamSettings"]["realitySettings"]
+        assert rs["dest"] == "vk.com:443"
+        assert rs["serverNames"] == ["own.example", "ya.ru", "vk.com"]
+
+
 def test_build_config_freedom_ipv4():
     # выход обязан ходить наружу только по IPv4 (иначе флаки v6 → фризы)
     cfg = build_xray_config(clients={"default": "U"}, private_key="PK",

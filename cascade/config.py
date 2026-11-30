@@ -22,6 +22,7 @@ class ExitServer:
     vpn_sni: str = "www.google.com"
     vpn_sni_legacy: list = field(default_factory=list)  # старые SNI, пока клиенты обновляются
     vpn_sni_changed_at: str = ""  # ISO-дата последней смены SNI (для подсказки «когда безопасно очищать»)
+    vpn_dest: str = ""          # адрес маскировки Reality (без порта), на который сервер заходит сам; пусто = vpn_sni
     vpn_xhttp_enabled: bool = False
     vpn_xhttp_port: int = 8445
     vpn_xhttp_path: str = ""

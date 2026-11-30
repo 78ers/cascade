@@ -106,6 +106,7 @@ def _rebuild_xray(conn: ServerConnection, exit_server, clients: list) -> None:
         xhttp_port=exit_server.vpn_xhttp_port if exit_server.vpn_xhttp_enabled else 0,
         xhttp_path=exit_server.vpn_xhttp_path,
         sni_legacy=exit_server.vpn_sni_legacy or [],
+        dest=exit_server.vpn_dest,
     )
     with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
         f.write(config_json)

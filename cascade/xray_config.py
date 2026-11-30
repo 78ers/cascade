@@ -110,8 +110,9 @@ def parse_x25519(output: str) -> "tuple[str, str]":
 
 
 def _reality_inbound(clients: dict, private_key, short_id, sni, port, fingerprint, network, xhttp_path="",
-                     sni_legacy: list | None = None):
-    """clients = {"имя": "uuid", ...}"""
+                     sni_legacy: list | None = None, dest: str = ""):
+    """clients = {"имя": "uuid", ...}. dest — адрес маскировки без порта; пусто = sni.
+    Адрес маскировки не зависит от имён клиентов: сервер заходит на него сам и пересылает ему ClientHello клиента с любым именем."""
     if network == "tcp":
         flow = "xtls-rprx-vision"
     else:  # xhttp — vision-flow ломает XHTTP, flow обязан быть пустым
@@ -121,7 +122,7 @@ def _reality_inbound(clients: dict, private_key, short_id, sni, port, fingerprin
         "security": "reality",
         "realitySettings": {
             "show": False,
-            "dest": f"{sni}:443",
+            "dest": f"{dest or sni}:443",
             "xver": 0,
             "serverNames": [sni] + [s for s in (sni_legacy or []) if s and s != sni],
             "privateKey": private_key,
@@ -149,19 +150,20 @@ def build_xray_config(
     clients: dict, private_key: str, short_id: str, sni: str, vpn_port: int,
     fingerprint: str = DEFAULT_FINGERPRINT,
     xhttp_port: int = 0, xhttp_path: str = "",
-    sni_legacy: list | None = None,
+    sni_legacy: list | None = None, dest: str = "",
 ) -> str:
     """Собрать полный Xray config.json. clients = {"имя": "uuid"}.
     XHTTP-inbound добавляется если xhttp_port>0.
-    sni_legacy — старые SNI, принимаются параллельно пока клиенты обновляют подписки."""
+    sni_legacy — старые SNI, принимаются параллельно пока клиенты обновляют подписки.
+    dest — адрес маскировки Reality без порта (пусто = sni)."""
     inbounds = [
         _reality_inbound(clients, private_key, short_id, sni, vpn_port, fingerprint, "tcp",
-                         sni_legacy=sni_legacy),
+                         sni_legacy=sni_legacy, dest=dest),
     ]
     if xhttp_port and xhttp_path:
         inbounds.append(
             _reality_inbound(clients, private_key, short_id, sni, xhttp_port,
-                             fingerprint, "xhttp", xhttp_path, sni_legacy=sni_legacy)
+                             fingerprint, "xhttp", xhttp_path, sni_legacy=sni_legacy, dest=dest)
         )
     config = {
         "log": {"access": "none", "error": "none", "loglevel": "warning"},
