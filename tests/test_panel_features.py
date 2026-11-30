@@ -209,6 +209,40 @@ def test_sub_announce_header_is_base64_and_only_for_clients_with_text(client_cfg
     assert appmod.profile_hash(r1.get_data(as_text=True)) == appmod.profile_hash(c.get("/sub/tok1").get_data(as_text=True))
 
 
+def test_settings_announce_saves_for_clients_with_subscription_only(client_cfg):
+    c, cfg_path = client_cfg
+    cfg = load_config(cfg_path)
+    cfg.clients[0].sub_token = "tok1"
+    cfg.clients.append(Client(id="c2", name="static-link", uuid="u-2"))
+    save_config(cfg, cfg_path)
+    _login(c)
+    page = c.get("/boss/settings").get_data(as_text=True)
+    assert "Надпись в подписке Happ" in page and "<textarea" in page
+    text = "⚠️ Если не работает. 𝟭. Выключите Happ ⏻ 𝟮. Нажмите «Обновить подписку» 🔄"
+    c.post("/boss/settings/announce", data={"csrf": _token(c, "/boss/settings"), "announce": "  " + text + "\r\n"})
+    saved = load_config(cfg_path)
+    assert saved.clients[0].sub_announce == text and saved.clients[1].sub_announce == ""
+    assert text in c.get("/boss/settings").get_data(as_text=True)
+    c.post("/boss/settings/announce", data={"csrf": _token(c, "/boss/settings"), "announce": ""})
+    assert load_config(cfg_path).clients[0].sub_announce == ""
+
+
+def test_settings_announce_rejects_long_text_and_missing_csrf(client_cfg):
+    c, cfg_path = client_cfg
+    cfg = load_config(cfg_path)
+    cfg.clients[0].sub_token = "tok1"
+    cfg.clients[0].sub_announce = "старый текст"
+    save_config(cfg, cfg_path)
+    assert c.post("/boss/settings/announce", data={"announce": "x"}).status_code in (301, 302)
+    _login(c)
+    c.post("/boss/settings/announce", data={"csrf": "wrong", "announce": "новый"})
+    assert load_config(cfg_path).clients[0].sub_announce == "старый текст"
+    c.post("/boss/settings/announce", data={"csrf": _token(c, "/boss/settings"), "announce": "я" * 201})
+    assert load_config(cfg_path).clients[0].sub_announce == "старый текст"
+    c.post("/boss/settings/announce", data={"csrf": _token(c, "/boss/settings"), "announce": "я" * 200})
+    assert load_config(cfg_path).clients[0].sub_announce == "я" * 200
+
+
 def test_clients_requires_auth(client_cfg):
     c, _ = client_cfg
     assert c.get("/boss/clients").status_code in (301, 302)

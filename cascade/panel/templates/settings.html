@@ -78,6 +78,23 @@
 </form>
 
 <div class="panel" style="margin-top:20px">
+  <div class="panel-header">Надпись в подписке Happ</div>
+  <div class="form-section">
+    <form method="post" action="{{ url_for('settings_announce') }}">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <textarea name="announce" rows="3" maxlength="200" style="width:100%" placeholder="Текст надписи в карточке подписки">{{ announce_text }}</textarea>
+      <div class="form-row" style="gap:12px;align-items:center;margin-top:10px">
+        <button type="submit" class="btn btn-glass">Сохранить надпись</button>
+      </div>
+    </form>
+    <div class="form-hint" style="margin-top:6px">
+      Один текст для всех клиентов с подпиской, до 200 символов, эмодзи можно. Пустое поле — убрать надпись.
+      Устройства показывают её после обновления подписки; профили и подключение не меняются.
+    </div>
+  </div>
+</div>
+
+<div class="panel" style="margin-top:20px">
   <div class="panel-header">Защита от блокировки по SNI</div>
   <div class="form-section">
     <div class="form-row" style="gap:12px;align-items:center">

@@ -995,6 +995,25 @@ def create_app(config_path: Path = CONFIG_PATH, secret_path: Path = SECRET_PATH)
                          download_name="cascade-config-backup.json",
                          mimetype="application/json")
 
+    @app.post("/boss/settings/announce")
+    @login_required
+    def settings_announce():
+        """Надпись в карточке подписки Happ: один текст всем клиентам с подпиской; пустой текст убирает надпись."""
+        if not _check_csrf():
+            return redirect(url_for("settings"))
+        text = request.form.get("announce", "").replace("\r\n", "\n").strip()
+        if len(text) > 200:
+            flash("Надпись длиннее 200 символов, не сохранена", "error")
+            return redirect(url_for("settings"))
+        c = cfg()
+        targets = [k for k in c.clients if k.sub_token]
+        for k in targets:
+            k.sub_announce = text
+        save_config(c, config_path)
+        flash(("Надпись сохранена" if text else "Надпись убрана") + f": клиентов с подпиской {len(targets)}. "
+              "Устройства увидят её после обновления подписки")
+        return redirect(url_for("settings"))
+
     @app.post("/boss/settings/fragment")
     @login_required
     def settings_fragment():
@@ -1275,7 +1294,8 @@ def create_app(config_path: Path = CONFIG_PATH, secret_path: Path = SECRET_PATH)
             flash("Настройки сохранены")
             return redirect(url_for("settings"))
         from cascade.xray_config import FINGERPRINTS
-        return render_template("settings.html", cfg=c, fingerprints=FINGERPRINTS)
+        announce_text = next((k.sub_announce for k in c.clients if k.sub_announce), "")
+        return render_template("settings.html", cfg=c, fingerprints=FINGERPRINTS, announce_text=announce_text)
 
     # ── Подписка Happ ──────────────────────────────────────────────────────────
 
